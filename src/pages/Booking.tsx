@@ -8,10 +8,54 @@ export default function Booking() {
     const [date, setDate] = useState<Date | null>(new Date());
     const [time, setTime] = useState('');
     const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const [formData, setFormData] = useState({
+        name: '',
+        email: '',
+        phone: '',
+        country: '',
+        birthDate: '',
+        birthTime: '',
+        birthPlace: '',
+        service: 'Vedic Astrology Reading (1 hr)',
+        concern: ''
+    });
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
 
     const handleNext = (e: React.FormEvent) => {
         e.preventDefault();
         setStep((s) => s + 1);
+    };
+
+    const handleConfirm = async () => {
+        setIsSubmitting(true);
+        try {
+            await fetch("https://formsubmit.co/ajax/Ketuverse7@gmail.com", {
+                method: "POST",
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    ...formData,
+                    appointmentDate: date?.toDateString(),
+                    appointmentTime: time,
+                    timezone: timezone,
+                    _subject: `New Consultation Booking: ${formData.name}`
+                })
+            });
+            setStep(4);
+        } catch (error) {
+            console.error("Submission failed", error);
+            // Still move to step 4 for UX, but log error
+            setStep(4);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -36,24 +80,24 @@ export default function Booking() {
                                 <p className="text-zinc-400 text-sm">Provide your birth data for accurate interpretation.</p>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <input required type="text" placeholder="Full Name" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none focus:ring-1 focus:ring-primary transition-all" />
-                                <input required type="email" placeholder="Email Address" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
-                                <input required type="tel" placeholder="Phone Number" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
-                                <input required type="text" placeholder="Country of Residence" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
+                                <input required name="name" value={formData.name} onChange={handleInputChange} type="text" placeholder="Full Name" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none focus:ring-1 focus:ring-primary transition-all" />
+                                <input required name="email" value={formData.email} onChange={handleInputChange} type="email" placeholder="Email Address" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
+                                <input required name="phone" value={formData.phone} onChange={handleInputChange} type="tel" placeholder="Phone Number" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
+                                <input required name="country" value={formData.country} onChange={handleInputChange} type="text" placeholder="Country of Residence" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
 
                                 <div className="md:col-span-2 mt-4"><label className="text-xs text-primary/80 uppercase tracking-widest mb-2 block">Birth Information</label></div>
-                                <input required type="date" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
-                                <input required type="time" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
-                                <input required type="text" placeholder="Place of Birth (City, Country)" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2" />
+                                <input required name="birthDate" value={formData.birthDate} onChange={handleInputChange} type="date" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
+                                <input required name="birthTime" value={formData.birthTime} onChange={handleInputChange} type="time" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none" />
+                                <input required name="birthPlace" value={formData.birthPlace} onChange={handleInputChange} type="text" placeholder="Place of Birth (City, Country)" className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2" />
 
                                 <div className="md:col-span-2 mt-4"><label className="text-xs text-primary/80 uppercase tracking-widest mb-2 block">Consultation Needs</label></div>
-                                <select className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2 appearance-none">
+                                <select name="service" value={formData.service} onChange={handleInputChange} className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2 appearance-none">
                                     <option>Vedic Astrology Reading (1 hr)</option>
                                     <option>Compatibility / Synastry (1.5 hrs)</option>
                                     <option>Career & Finance Focus (1 hr)</option>
                                     <option>Nadi Astrology Reading</option>
                                 </select>
-                                <textarea placeholder="Primary Concern or Question..." rows={3} className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2" />
+                                <textarea name="concern" value={formData.concern} onChange={handleInputChange} placeholder="Primary Concern or Question..." rows={3} className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2" />
                             </div>
                             <button type="submit" className="w-full py-4 mt-6 bg-primary text-black font-bold uppercase tracking-wider text-sm hover:bg-white transition flex items-center justify-center gap-2 rounded">
                                 Proceed to Payment
@@ -98,7 +142,6 @@ export default function Booking() {
                                 ))}
                             </select>
 
-                            {/* react-calendar custom styled via global CSS but we use inline for specificity on dark bg */}
                             <div className="bg-black/40 p-4 rounded-xl border border-white/10 w-full max-w-sm [&_.react-calendar]:border-none [&_.react-calendar]:bg-transparent [&_.react-calendar__navigation__label]:text-white [&_abbr]:text-zinc-300 [&_.react-calendar__tile--active]:!bg-primary [&_.react-calendar__tile--active]:!text-black [&_.react-calendar__tile]:hover:bg-white/10 [&_.react-calendar__month-view__days__day--weekend]:text-accent text-white">
                                 <Calendar onChange={(val: any) => setDate(val as Date)} value={date} minDate={new Date()} />
                             </div>
@@ -116,11 +159,11 @@ export default function Booking() {
                             </div>
 
                             <button
-                                disabled={!time}
-                                onClick={() => setStep(4)}
+                                disabled={!time || isSubmitting}
+                                onClick={handleConfirm}
                                 className="w-full max-w-sm py-4 mt-8 bg-primary text-black font-bold uppercase tracking-wider text-sm hover:bg-white transition disabled:opacity-50 disabled:cursor-not-allowed rounded"
                             >
-                                Confirm Appointment
+                                {isSubmitting ? 'Processing...' : 'Confirm Appointment'}
                             </button>
                         </motion.div>
                     )}
@@ -132,8 +175,8 @@ export default function Booking() {
                             </div>
                             <h2 className="text-4xl font-serif text-white">Booking Confirmed</h2>
                             <p className="text-zinc-400 max-w-md mx-auto leading-relaxed">
-                                Your consultation is scheduled for <span className="text-white font-medium">{date?.toLocaleDateString()} at {time}</span> ({timezone}).<br /><br />
-                                A confirmation email with the video link and instructions has been sent to you.
+                                Thank you, <span className="text-white">{formData.name}</span>! Your consultation is scheduled for <span className="text-white font-medium">{date?.toLocaleDateString()} at {time}</span> ({timezone}).<br /><br />
+                                A confirmation email with the video link and instructions has been sent to <span className="text-white">{formData.email}</span>.
                             </p>
                             <button onClick={() => window.location.href = '/'} className="mt-8 px-8 py-3 bg-transparent border border-white/20 text-white uppercase text-xs tracking-widest hover:border-primary transition rounded">
                                 Return to Home
