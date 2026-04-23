@@ -9,7 +9,7 @@ export default function Contact() {
                     <div className="space-y-8">
                         <div>
                             <h4 className="text-primary font-bold tracking-widest uppercase text-xs mb-2">Email</h4>
-                            <p className="text-white text-lg font-serif">guidance@astrotantra.com</p>
+                            <p className="text-white text-lg font-serif">Ketuverse7@gmail.com</p>
                         </div>
                         <div>
                             <h4 className="text-primary font-bold tracking-widest uppercase text-xs mb-2">Location</h4>
@@ -20,10 +20,20 @@ export default function Contact() {
 
                 <div className="glass-panel p-10 rounded-2xl">
                     <h3 className="text-2xl font-serif text-white mb-6">Send a Message</h3>
-                    <form className="space-y-4" onSubmit={e => e.preventDefault()}>
-                        <input type="text" placeholder="Your Name" required className="w-full bg-black/40 border border-white/10 p-4 rounded text-white focus:border-primary outline-none" />
-                        <input type="email" placeholder="Your Email" required className="w-full bg-black/40 border border-white/10 p-4 rounded text-white focus:border-primary outline-none" />
-                        <textarea placeholder="How can we help?" rows={4} required className="w-full bg-black/40 border border-white/10 p-4 rounded text-white focus:border-primary outline-none" />
+                    <form 
+                        className="space-y-4" 
+                        action="https://formsubmit.co/Ketuverse7@gmail.com" 
+                        method="POST"
+                    >
+                        <input type="text" name="name" placeholder="Your Name" required className="w-full bg-black/40 border border-white/10 p-4 rounded text-white focus:border-primary outline-none" />
+                        <input type="email" name="email" placeholder="Your Email" required className="w-full bg-black/40 border border-white/10 p-4 rounded text-white focus:border-primary outline-none" />
+                        <textarea name="message" placeholder="How can we help?" rows={4} required className="w-full bg-black/40 border border-white/10 p-4 rounded text-white focus:border-primary outline-none" />
+                        
+                        {/* Honeypot */}
+                        <input type="text" name="_honey" style={{ display: 'none' }} />
+                        {/* Success Page */}
+                        <input type="hidden" name="_next" value={window.location.origin + '/contact'} />
+                        
                         <button type="submit" className="w-full py-4 mt-2 bg-transparent border border-primary text-primary hover:bg-primary hover:text-black font-bold uppercase tracking-widest text-sm transition rounded">Send Inquiry</button>
                     </form>
                 </div>
