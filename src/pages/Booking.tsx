@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
+
+// Price configuration for each service
+const SERVICE_PRICES: Record<string, { usd: number; label: string }> = {
+    'Vedic Astrology Reading (1 hr)': { usd: 150, label: '$150 USD' },
+    'Compatibility / Synastry (1.5 hrs)': { usd: 250, label: '$250 USD' },
+    'Career & Finance Focus (1 hr)': { usd: 150, label: '$150 USD' },
+    'Nadi Astrology Reading': { usd: 200, label: '$200 USD' }
+};
 
 export default function Booking() {
     const [step, setStep] = useState(1);
@@ -21,6 +29,35 @@ export default function Booking() {
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const paypalEmail = import.meta.env.VITE_PAYPAL_EMAIL || 'Ketuverse7@gmail.com';
+    const paypalEnv = import.meta.env.VITE_PAYPAL_ENV || 'sandbox'; // sandbox or production
+
+    // Detect return from PayPal checkout
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('status') === 'success') {
+            const name = params.get('name') || '';
+            const email = params.get('email') || '';
+            const service = params.get('service') || '';
+            const dateStr = params.get('date') || '';
+            const timeVal = params.get('time') || '';
+            const tzVal = params.get('timezone') || '';
+
+            setFormData(prev => ({
+                ...prev,
+                name,
+                email,
+                service
+            }));
+            if (dateStr) {
+                setDate(new Date(dateStr));
+            }
+            setTime(timeVal);
+            setTimezone(tzVal);
+            setStep(4);
+        }
+    }, []);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -31,9 +68,10 @@ export default function Booking() {
         setStep((s) => s + 1);
     };
 
-    const handleConfirm = async () => {
+    const handleConfirmAndRedirect = async () => {
         setIsSubmitting(true);
         try {
+            // 1. Submit form data to FormSubmit.co so you get the email immediately
             await fetch("https://formsubmit.co/ajax/Ketuverse7@gmail.com", {
                 method: "POST",
                 headers: { 
@@ -45,13 +83,36 @@ export default function Booking() {
                     appointmentDate: date?.toDateString(),
                     appointmentTime: time,
                     timezone: timezone,
-                    _subject: `New Consultation Booking: ${formData.name}`
+                    amountCharged: SERVICE_PRICES[formData.service]?.label || '$150 USD',
+                    _subject: `New Paid Consultation Booking: ${formData.name}`
                 })
             });
-            setStep(4);
+
+            // 2. Build the redirect URL returning the client back to the success step
+            const baseUrl = paypalEnv === 'sandbox' 
+                ? 'https://www.sandbox.paypal.com/cgi-bin/webscr' 
+                : 'https://www.paypal.com/cgi-bin/webscr';
+            
+            const returnUrl = `${window.location.origin}${window.location.pathname}?status=success&name=${encodeURIComponent(formData.name)}&email=${encodeURIComponent(formData.email)}&service=${encodeURIComponent(formData.service)}&date=${encodeURIComponent(date?.toDateString() || '')}&time=${encodeURIComponent(time)}&timezone=${encodeURIComponent(timezone)}`;
+
+            const price = SERVICE_PRICES[formData.service]?.usd || 150;
+
+            const paypalParams = new URLSearchParams({
+                cmd: '_xclick',
+                business: paypalEmail,
+                item_name: formData.service,
+                amount: price.toString(),
+                currency_code: 'USD',
+                return: returnUrl,
+                cancel_return: `${window.location.origin}${window.location.pathname}`
+            });
+
+            // 3. Redirect the user to PayPal
+            window.location.href = `${baseUrl}?${paypalParams.toString()}`;
+
         } catch (error) {
-            console.error("Submission failed", error);
-            // Still move to step 4 for UX, but log error
+            console.error("Redirection flow failed", error);
+            // Move to success step as fallback if email sending failed, so user is not stuck
             setStep(4);
         } finally {
             setIsSubmitting(false);
@@ -100,32 +161,12 @@ export default function Booking() {
                                 <textarea name="concern" value={formData.concern} onChange={handleInputChange} placeholder="Primary Concern or Question..." rows={3} className="w-full bg-black/40 border border-white/10 p-3 rounded text-white focus:border-primary outline-none md:col-span-2" />
                             </div>
                             <button type="submit" className="w-full py-4 mt-6 bg-primary text-black font-bold uppercase tracking-wider text-sm hover:bg-white transition flex items-center justify-center gap-2 rounded">
-                                Proceed to Payment
+                                Proceed to Scheduling
                             </button>
                         </motion.form>
                     )}
 
                     {step === 2 && (
-                        <motion.div key="payment" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="text-center space-y-8 py-8">
-                            <h2 className="text-3xl font-serif text-white">Payment Gateway</h2>
-                            <p className="text-zinc-400">Total: $150 USD | £120 GBP | ₹10,000 INR</p>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <button onClick={() => setStep(3)} className="glass-panel p-6 rounded-xl hover:border-primary transition border border-white/10 hover:-translate-y-1 shadow-lg">
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" className="h-6 mx-auto mb-3 invert opacity-80" />
-                                    <span className="text-xs text-zinc-400 block mt-2">US / UK / Global</span>
-                                </button>
-                                <button onClick={() => setStep(3)} className="glass-panel p-6 rounded-xl hover:border-primary transition border border-white/10 hover:-translate-y-1 shadow-lg">
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/8/89/Razorpay_logo.svg" alt="Razorpay" className="h-6 mx-auto mb-3 invert opacity-80" />
-                                    <span className="text-xs text-zinc-400 block mt-2">India Only</span>
-                                </button>
-                            </div>
-
-                            <p className="text-xs text-zinc-500 mt-8">Simulated payment flow. Click a gateway to proceed to Scheduling.</p>
-                        </motion.div>
-                    )}
-
-                    {step === 3 && (
                         <motion.div key="schedule" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6 flex flex-col items-center">
                             <div className="text-center mb-4">
                                 <h2 className="text-3xl font-serif text-white mb-2">Schedule Appointment</h2>
@@ -150,6 +191,7 @@ export default function Booking() {
                                 {['10:00 AM', '1:00 PM', '4:00 PM', '8:00 PM'].map(t => (
                                     <button
                                         key={t}
+                                        type="button"
                                         onClick={() => setTime(t)}
                                         className={`px-4 py-2 shrink-0 rounded snap-center transition ${time === t ? 'bg-primary text-black font-bold' : 'bg-black/40 text-zinc-300 border border-white/10 hover:border-primary/50'}`}
                                     >
@@ -158,13 +200,30 @@ export default function Booking() {
                                 ))}
                             </div>
 
-                            <button
-                                disabled={!time || isSubmitting}
-                                onClick={handleConfirm}
-                                className="w-full max-w-sm py-4 mt-8 bg-primary text-black font-bold uppercase tracking-wider text-sm hover:bg-white transition disabled:opacity-50 disabled:cursor-not-allowed rounded"
-                            >
-                                {isSubmitting ? 'Processing...' : 'Confirm Appointment'}
-                            </button>
+                            <div className="flex gap-4 w-full max-w-sm mt-8">
+                                <button
+                                    type="button"
+                                    onClick={() => setStep(1)}
+                                    className="w-1/2 py-4 bg-transparent border border-white/20 text-white font-bold uppercase tracking-wider text-sm hover:border-primary transition rounded"
+                                >
+                                    Back
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!time || isSubmitting}
+                                    onClick={handleConfirmAndRedirect}
+                                    className="w-1/2 py-4 bg-primary text-black font-bold uppercase tracking-wider text-sm hover:bg-white transition disabled:opacity-50 disabled:cursor-not-allowed rounded flex items-center justify-center gap-2"
+                                >
+                                    {isSubmitting ? (
+                                        <>
+                                            <div className="w-5 h-5 border-2 border-black/20 border-t-black rounded-full animate-spin"></div>
+                                            <span>Redirecting...</span>
+                                        </>
+                                    ) : (
+                                        'Confirm & Pay'
+                                    )}
+                                </button>
+                            </div>
                         </motion.div>
                     )}
 
